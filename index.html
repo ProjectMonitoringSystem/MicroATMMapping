@@ -5,19 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Micro ATM Mapping form</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <style>
-    @media print {
-      body { background-color: white !important; padding: 0 !important; }
-      .no-print { display: none !important; }
-      #closedScreen { border: none !important; box-shadow: none !important; padding: 0 !important; }
-    }
-  </style>
 </head>
 <body class="bg-slate-100 min-h-screen py-8 px-4">
 
   <div class="max-w-4xl mx-auto bg-white rounded-xl shadow-md overflow-hidden border border-slate-200">
     <!-- Header -->
-    <div class="bg-blue-700 text-white px-6 py-5 flex flex-col md:flex-row md:items-center md:justify-between gap-2 no-print">
+    <div class="bg-blue-700 text-white px-6 py-5 flex flex-col md:flex-row md:items-center md:justify-between gap-2">
       <div>
         <h1 class="text-2xl font-bold">Micro ATM Mapping form</h1>
       </div>
@@ -30,12 +23,12 @@
     </div>
 
     <!-- Loading Indicator -->
-    <div id="loader" class="p-8 text-center text-blue-600 font-semibold no-print">
+    <div id="loader" class="p-8 text-center text-blue-600 font-semibold">
       Loading Location Mapping & Verification Data... Please wait.
     </div>
 
     <!-- Main Form -->
-    <form id="vleForm" class="p-6 space-y-6 hidden no-print">
+    <form id="vleForm" class="p-6 space-y-6 hidden">
       
       <!-- GPS Location Banner -->
       <div id="gpsBanner" class="bg-slate-50 border border-slate-200 rounded-lg p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -189,38 +182,17 @@
 
     </form>
 
-    <!-- Acknowledgment Receipt / Closed Screen (After Submit) -->
-    <div id="closedScreen" class="p-6 md:p-8 hidden">
-      <div class="text-center border-b border-slate-200 pb-6 mb-6">
-        <div class="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto text-3xl font-bold mb-3">
-          ✓
-        </div>
-        <h2 class="text-2xl font-bold text-slate-800">Micro ATM Mapping Acknowledgment</h2>
-        <p class="text-sm text-slate-500 mt-1">Form successfully submit aur lock kar diya gaya hai.</p>
-        
-        <div class="mt-4 inline-block bg-blue-50 border border-blue-200 rounded-lg px-5 py-2.5">
-          <span class="text-xs uppercase tracking-wider text-blue-600 font-semibold block">Acknowledgment Number</span>
-          <span id="ackNumberDisplay" class="text-xl font-mono font-bold text-blue-900"></span>
-        </div>
-        <p id="ackTimestamp" class="text-xs text-slate-400 mt-2"></p>
+    <!-- Simple Submitted Screen (After Submit) -->
+    <div id="closedScreen" class="p-10 text-center hidden">
+      <div class="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto text-3xl font-bold mb-4">
+        ✓
       </div>
-
-      <!-- Summary Table -->
-      <div class="space-y-4">
-        <h3 class="text-sm font-bold uppercase tracking-wider text-slate-600">Submitted Details Summary</h3>
-        <div class="overflow-hidden border border-slate-200 rounded-lg">
-          <table class="min-w-full divide-y divide-slate-200 text-sm">
-            <tbody id="summaryTableBody" class="divide-y divide-slate-200 bg-white">
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- Action Buttons -->
-      <div class="mt-8 flex flex-col sm:flex-row gap-3 justify-center no-print">
-        <button type="button" onclick="window.print()"
-          class="bg-slate-800 hover:bg-slate-900 text-white font-semibold py-2.5 px-6 rounded-lg shadow transition flex items-center justify-center gap-2">
-          <span>🖨️ Print / Save PDF Receipt</span>
+      <h2 class="text-2xl font-bold text-slate-800">Details submitted</h2>
+      <p class="text-sm text-slate-500 mt-2">Aap is page ko ab band kar sakte hain.</p>
+      <div class="mt-6">
+        <button type="button" onclick="window.close()"
+          class="bg-slate-800 hover:bg-slate-900 text-white font-semibold py-2 px-6 rounded-lg shadow transition">
+          Close Page
         </button>
       </div>
     </div>
@@ -361,11 +333,10 @@
       }
     });
 
-    // --- 3. ALPHABETICAL DROPDOWN POPULATION (ONLY NAME SHOWN, CODE HIDDEN IN VALUE) ---
+    // --- 3. ALPHABETICAL DROPDOWN POPULATION ---
     function populateSelect(selectEl, itemsMap, defaultText) {
       selectEl.innerHTML = `<option value="">${defaultText}</option>`;
       
-      // Items ko strictly Name ke hisab se A-Z Alphabetical order me sort karein
       const sortedItems = Array.from(itemsMap.values()).sort((a, b) =>
         String(a.name).trim().localeCompare(String(b.name).trim(), undefined, { sensitivity: 'base', numeric: true })
       );
@@ -374,9 +345,7 @@
         const cleanName = String(item.name).trim();
         const cleanCode = String(item.code).trim();
         const opt = document.createElement('option');
-        // Backend ke liye Name aur Code dono JSON me save rahenge
         opt.value = JSON.stringify({ name: cleanName, code: cleanCode });
-        // Dropdown UI me sirf Name dikhega
         opt.textContent = cleanName;
         selectEl.appendChild(opt);
       });
@@ -633,54 +602,6 @@
     }
     serialEl.addEventListener('input', validateSerialNumber);
 
-    // Unique Acknowledgment ID Generator
-    function generateAckNumber(cscId) {
-      const now = new Date();
-      const yyyy = now.getFullYear();
-      const mm = String(now.getMonth() + 1).padStart(2, '0');
-      const dd = String(now.getDate()).padStart(2, '0');
-      const last4Csc = cscId.slice(-4);
-      const rand4 = Math.floor(1000 + Math.random() * 9000);
-      return `MATM-${yyyy}${mm}${dd}-${last4Csc}-${rand4}`;
-    }
-
-    // Summary Table Render Function
-    function renderAcknowledgmentSummary(ackNo, payload) {
-      document.getElementById('ackNumberDisplay').textContent = ackNo;
-      document.getElementById('ackTimestamp').textContent = `Submitted on: ${new Date().toLocaleString('en-IN')}`;
-
-      const gpTitle = payload.locationType === 'Rural' ? 'Gram Panchayat' : 'City';
-      const vwTitle = payload.locationType === 'Rural' ? 'Village' : 'Ward';
-      const gpsDisplay = payload.latitude && payload.longitude
-        ? `${payload.latitude}, ${payload.longitude}`
-        : 'Not Captured';
-
-      const rows = [
-        ['Location Type', payload.locationType],
-        ['District', `${payload.districtName} (${payload.districtCode})`],
-        ['Block', `${payload.blockName} (${payload.blockCode})`],
-        [gpTitle, `${payload.gpOrCityName} (${payload.gpOrCityCode})`],
-        [vwTitle, `${payload.villageOrWardName} (${payload.villageOrWardCode})`],
-        ['Center GPS (Lat, Lng)', gpsDisplay],
-        ['CSC ID', payload.cscId],
-        ['VLE Full Name', `${payload.firstName} ${payload.lastName}`],
-        ['Mobile Number', payload.mobile],
-        ['Email ID', payload.email],
-        ['CSC Center Name', payload.centerName],
-        ['Center Address', `${payload.centerAddress} - ${payload.pinCode}`],
-        ['Micro ATM Device Model', payload.deviceModel],
-        ['Device Serial Number', payload.serialNumber]
-      ];
-
-      const tbody = document.getElementById('summaryTableBody');
-      tbody.innerHTML = rows.map(([label, value]) => `
-        <tr>
-          <td class="px-4 py-2.5 font-medium text-slate-600 bg-slate-50 w-1/3">${label}</td>
-          <td class="px-4 py-2.5 font-semibold text-slate-900 font-mono">${value}</td>
-        </tr>
-      `).join('');
-    }
-
     // --- FORM SUBMIT ---
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -706,10 +627,8 @@
 
       const cleanCsc = cscIdEl.value.trim();
       const cleanSerial = serialEl.value.trim().toUpperCase();
-      const ackNumber = generateAckNumber(cleanCsc);
 
       const payload = {
-        ackNumber: ackNumber,
         locationType: locTypeEl.value,
         districtName: distObj.name,
         districtCode: distObj.code,
@@ -753,10 +672,12 @@
             }
           } catch (e) {}
 
-          renderAcknowledgmentSummary(ackNumber, payload);
           form.classList.add('hidden');
           closedScreen.classList.remove('hidden');
           window.scrollTo({ top: 0, behavior: 'smooth' });
+
+          alert('Details submitted');
+          window.close();
         } else if (result.status === 'duplicate') {
           alert(result.message);
           if (result.field === 'cscId') {
